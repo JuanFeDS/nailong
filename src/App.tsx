@@ -20,6 +20,9 @@ import { ITEM_LABELS, ROOM_LABELS, type RoomName } from './lib/house'
 import { isSleepTime, WAKE_LABEL } from './lib/sleep'
 import { loadCostume, saveCostume } from './lib/costumes'
 import { loadHalloween, saveHalloween } from './lib/halloween'
+import { loadCelebration, saveCelebration } from './lib/celebracion'
+import { Regalo } from './components/Regalo'
+import { Sorpresa } from './components/Sorpresa'
 import { formatDuration } from './lib/time'
 import { playSfx } from './lib/sound'
 import { supabase } from './lib/supabase'
@@ -56,12 +59,21 @@ function Home({ userId }: { userId: string }) {
   const isAsleep = () => isSleepTime(new Date())
   const [tinkering, setTinkering] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [costume, setCostume] = useState(loadCostume)
+  const [celebration, setCelebration] = useState(loadCelebration)
+  const [costume, setCostume] = useState(() => loadCostume(loadCelebration()))
   const [halloween, setHalloween] = useState(loadHalloween)
+  const [surprise, setSurprise] = useState(() => loadCelebration() && sessionStorage.getItem('nailong-sorpresa') !== '1')
+  const [confettiBurst, setConfettiBurst] = useState(0)
+  const [giftOpen, setGiftOpen] = useState(false)
   const [minigames, setMinigames] = useState(false)
   const toggleHalloween = (on: boolean) => {
     setHalloween(on)
     saveHalloween(on)
+  }
+  const toggleCelebration = (on: boolean) => {
+    setCelebration(on)
+    saveCelebration(on)
+    setCostume(loadCostume(on))
   }
   const wear = (id: string | null) => {
     setCostume(id)
@@ -150,8 +162,29 @@ function Home({ userId }: { userId: string }) {
     )
   }
 
+  const closeSurprise = () => {
+    sessionStorage.setItem('nailong-sorpresa', '1')
+    setSurprise(false)
+    setConfettiBurst((count) => count + 1)
+  }
+
   return (
     <main className="home">
+      {surprise && <Sorpresa onClose={closeSurprise} />}
+      {giftOpen && (
+        <Regalo
+          isGabi={(myName ?? '').toLowerCase() === 'gabi'}
+          onClaimed={() => {
+            economy.refresh()
+            setConfettiBurst((count) => count + 1)
+          }}
+          onPlay={() => {
+            setGiftOpen(false)
+            setMinigames(true)
+          }}
+          onClose={() => setGiftOpen(false)}
+        />
+      )}
       <header className="topbar">
         <span className="wordmark">Nailong</span>
         <span className="who">
@@ -182,6 +215,8 @@ function Home({ userId }: { userId: string }) {
           onCostume={wear}
           halloween={halloween}
           onHalloween={toggleHalloween}
+          celebration={celebration}
+          onCelebration={toggleCelebration}
           notice={notice}
           onNotice={showNotice}
           onTinker={() => {
@@ -198,6 +233,9 @@ function Home({ userId }: { userId: string }) {
           sala3d={SALA_3D}
           costume={costume}
           halloween={halloween}
+          celebration={celebration}
+          confettiTrigger={confettiBurst}
+          onGift={() => setGiftOpen(true)}
           onMinigames={() => setMinigames(true)}
           items={items.filter((item) => item.place === location)}
           plots={garden.plots}

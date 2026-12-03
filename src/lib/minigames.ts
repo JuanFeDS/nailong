@@ -2,6 +2,9 @@ export const MINIGAMES = [
   { id: 'ghosts', art: 'minigames/ghosts.svg', title: 'Caza fantasmas', blurb: 'Toca los fantasmas antes de que se vayan. Los murciélagos restan puntos.' },
   { id: 'memory', art: 'minigames/memory.svg', title: 'Memoria de calabazas', blurb: 'Repite la secuencia de calabazas que se iluminan. Cada ronda suma una.' },
   { id: 'catch', art: 'minigames/catch.svg', title: 'Atrapa dulces', blurb: 'Mueve a Nailong y atrapa dulces y calabazas. Esquiva los fantasmas.' },
+  { id: 'diplomas', art: 'minigames/diplomas.png', title: 'Atrapa diplomas', blurb: 'Atrapa diplomas y bombillas. Esquiva las hojas tachadas.', special: true },
+  { id: 'nervios', art: 'minigames/nervios.png', title: 'Espanta nervios', blurb: 'Toca los nervios antes de que se vayan. No espantes al jurado.', special: true },
+  { id: 'huesos', art: 'minigames/huesos.png', title: 'Parejas de la tesis', blurb: 'Voltea las tarjetas y une las parejas antes de que se acabe el tiempo.', special: true },
 ] as const
 
 export type MinigameId = (typeof MINIGAMES)[number]['id']
@@ -13,6 +16,9 @@ const STAR_SCORES: Record<MinigameId, Record<Level, [number, number, number]>> =
   ghosts: { 1: [12, 28, 45], 2: [16, 34, 52], 3: [20, 40, 60] },
   catch: { 1: [20, 40, 60], 2: [25, 48, 70], 3: [30, 55, 80] },
   memory: { 1: [3, 6, 9], 2: [4, 7, 10], 3: [5, 8, 11] },
+  diplomas: { 1: [20, 40, 60], 2: [25, 48, 70], 3: [30, 55, 80] },
+  nervios: { 1: [12, 28, 45], 2: [16, 34, 52], 3: [20, 40, 60] },
+  huesos: { 1: [4, 8, 12], 2: [5, 10, 14], 3: [6, 11, 16] },
 }
 
 export const starsFor = (id: MinigameId, level: Level, score: number) =>

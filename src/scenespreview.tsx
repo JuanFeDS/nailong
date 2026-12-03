@@ -27,6 +27,8 @@ function TopbarPreview() {
           canTinker
           costume={null}
           halloween
+          celebration={false}
+          onCelebration={() => undefined}
           onHalloween={() => undefined}
           onCostume={() => undefined}
           initialView={mode === 'costume' ? 'costume' : mode === 'shop' ? 'shop' : mode === 'missions' ? 'missions' : mode === 'pantry' ? 'pantry' : 'main'}

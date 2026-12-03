@@ -2,6 +2,7 @@ import type { Level } from '../lib/minigames'
 import { playSfx } from '../lib/sound'
 import { BAD, burst, comboMultiplier, createFx, type Fx, GOOD, popup, shake, vibrate } from './gameFx'
 import type { GameSpec } from './MinigameCanvas'
+import { drawAuditorium } from './auditorioScene'
 import { drawNight } from './nightScene'
 
 const WIDTH = 360
@@ -23,6 +24,13 @@ const GHOST = 'rooms/halloween/ghost.png'
 const BAT = 'rooms/halloween/bat.png'
 const TREE = 'rooms/halloween/deadtree.png'
 const DECOR = ['rooms/halloween/gravestone_a.png', 'rooms/halloween/gravestone_b.png', 'rooms/halloween/pumpkin.png', 'rooms/halloween/skull.png']
+
+type Theme = 'halloween' | 'tesis'
+
+const THEMES = {
+  halloween: { ghost: GHOST, bat: BAT, tree: TREE, treeScale: TREE_SCALE, decor: DECOR, background: drawNight },
+  tesis: { ghost: 'rooms/tesis/nervio.png', bat: 'rooms/tesis/jurado.png', tree: 'rooms/tesis/atril.png', treeScale: 2.6, decor: [] as string[], background: drawAuditorium },
+}
 
 const GHOST_COLORS = ['#fff8e8', '#d8f4ff', '#ffd84d']
 const GOLD_COLORS = ['#ffd84d', '#ff9a2a', '#fff8e8']
@@ -60,13 +68,14 @@ const xAt = (target: Target, time: number) => {
   return Math.min(WIDTH - 40, Math.max(40, target.x + target.drift * (end - target.born)))
 }
 
-export const makeGhostHunt = (level: Level): GameSpec<State> => {
+export const makeGhostHunt = (level: Level, theme: Theme = 'halloween'): GameSpec<State> => {
   const settings = SETTINGS[level]
+  const look = THEMES[theme]
   return {
     width: WIDTH,
     height: HEIGHT,
     seconds: 30,
-    assets: [GHOST, BAT, TREE, ...DECOR],
+    assets: [look.ghost, look.bat, look.tree, ...look.decor],
     create: () => ({ targets: [], score: 0, combo: 0, nextSpawn: 0.4, fx: createFx() }),
     score: (state) => state.score,
     fx: (state) => state.fx,
@@ -136,17 +145,17 @@ export const makeGhostHunt = (level: Level): GameSpec<State> => {
     },
 
     draw(context, state, images, time) {
-      drawNight(context, WIDTH, HEIGHT, GROUND_TOP, time)
+      look.background(context, WIDTH, HEIGHT, GROUND_TOP, time)
 
-      const tree = images[TREE]
+      const tree = images[look.tree]
       if (ready(tree)) {
-        const width = tree.naturalWidth * TREE_SCALE
-        const height = tree.naturalHeight * TREE_SCALE
+        const width = tree.naturalWidth * look.treeScale
+        const height = tree.naturalHeight * look.treeScale
         context.drawImage(tree, WIDTH - width + 10, GROUND_TOP + 4 - height, width, height)
       }
 
       const decorBase = HEIGHT - 28
-      const placements: [string, number][] = [[DECOR[0], 70], [DECOR[2], 160], [DECOR[1], 252], [DECOR[3], 320]]
+      const placements: [string, number][] = look.decor.length ? [[look.decor[0], 70], [look.decor[2], 160], [look.decor[1], 252], [look.decor[3], 320]] : []
       for (const [path, x] of placements) {
         const image = images[path]
         if (!ready(image)) continue
@@ -155,7 +164,7 @@ export const makeGhostHunt = (level: Level): GameSpec<State> => {
       }
 
       for (const target of state.targets) {
-        const image = images[target.kind === 'bat' ? BAT : GHOST]
+        const image = images[target.kind === 'bat' ? look.bat : look.ghost]
         if (!ready(image)) continue
         const { width, height } = sizeOf(image)
         let alpha = Math.min(1, (time - target.born) / FADE_IN)

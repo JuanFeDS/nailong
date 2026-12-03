@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Room } from './components/Room'
+import { Sorpresa } from './components/Sorpresa'
 import { FLOORS, type FloorId, type HouseItem, isPlace, type ItemKind, type Place, WALLS, type WallId } from './lib/house'
 import { WINDOW_NAMES, type WindowName } from './lib/weather'
 import './style.css'
@@ -60,6 +61,8 @@ function Preview() {
     timers.push(window.setTimeout(() => clickAt(720 - 592, 315), 1200))
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [])
+  const [surprise, setSurprise] = useState(params.has('sorpresa'))
+  const [burst, setBurst] = useState(0)
   const requestedPlace = params.get('place') ?? 'room'
   const [place, setPlace] = useState<Place>(isPlace(requestedPlace) ? requestedPlace : 'room')
   const [items, setItems] = useState<HouseItem[]>([
@@ -70,10 +73,20 @@ function Preview() {
   ])
   return (
     <main>
+      {surprise && (
+        <Sorpresa
+          onClose={() => {
+            setSurprise(false)
+            setBurst((count) => count + 1)
+          }}
+        />
+      )}
       <Room
         sala3d={params.has('proto')}
         costume={params.get('costume')}
         halloween={params.has('halloween')}
+        celebration={params.has('celebracion')}
+        confettiTrigger={burst}
         onMinigames={() => console.log('minijuegos')}
         items={items.filter((item) => item.place === place)}
         waterTrigger={waterTrigger}

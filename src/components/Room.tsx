@@ -22,6 +22,7 @@ import {
   WALLS,
 } from '../lib/house'
 import { HALLOWEEN_DECOR } from '../lib/halloween'
+import { BULB_COLORS, CELEBRATION_DECOR, CONFETTI_COLORS, SPARKLES } from '../lib/celebracion'
 import nailongSprites from '../lib/nailongSprites.json'
 import { WINDOW_NAMES, type WindowName } from '../lib/weather'
 const MOBILE_VIEW_WIDTH = 360
@@ -111,6 +112,9 @@ interface Props {
   sala3d?: boolean
   costume?: string | null
   halloween?: boolean
+  celebration?: boolean
+  confettiTrigger?: number
+  onGift?: () => void
   onMinigames?: () => void
   items: HouseItem[]
   waterTrigger: { id: number; slot: number } | null
@@ -161,11 +165,11 @@ function moodOf(stats: Stats): 'weak' | 'sad' | 'hungry' | 'sleepy' | 'happy' | 
 }
 
 export function Room({
-  sala3d = false, costume = null, halloween = false, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend,
+  sala3d = false, costume = null, halloween = false, celebration = false, confettiTrigger = 0, onGift, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const latest = useRef({ sala3d, costume, halloween, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend })
-  latest.current = { sala3d, costume, halloween, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend }
+  const latest = useRef({ sala3d, costume, halloween, celebration, confettiTrigger, onGift, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend })
+  latest.current = { sala3d, costume, halloween, celebration, confettiTrigger, onGift, onMinigames, items, waterTrigger, onWaterDone, plots, onPlotTap, onFeedRequest, feedTrigger, place, onTravel, style, editing, onMoveItem, stats, canSend, windowName, sleeping, onBlockedTap, onAction, onSend }
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -390,6 +394,22 @@ export function Room({
       }
       const clickX = viewX + cameraX
       const clickY = ((event.clientY - rect.top) / rect.height) * HEIGHT
+      if (latest.current.celebration && latest.current.onGift) {
+        const giftDecor = CELEBRATION_DECOR[latest.current.place].find((decor) => {
+          if (decor.action !== 'gift') return false
+          const image = decorImage(decor.sprite, decor.folder)
+          if (!ready(image)) return false
+          return (
+            Math.abs(clickX - decor.x) <= image.naturalWidth / 2 + MINIGAME_TAP_MARGIN &&
+            clickY >= decor.y - image.naturalHeight - MINIGAME_TAP_MARGIN &&
+            clickY <= decor.y + MINIGAME_TAP_MARGIN
+          )
+        })
+        if (giftDecor) {
+          latest.current.onGift()
+          return
+        }
+      }
       if (latest.current.halloween && latest.current.onMinigames) {
         const minigameDecor = HALLOWEEN_DECOR[latest.current.place].find((decor) => {
           if (decor.action !== 'minigames') return false
@@ -616,21 +636,24 @@ export function Room({
       return mixed
     }
     const decorImages = new Map<string, HTMLImageElement>()
-    const decorImage = (sprite: string) => {
-      let image = decorImages.get(sprite)
+    const decorImage = (sprite: string, folder = 'halloween') => {
+      const key = `${folder}/${sprite}`
+      let image = decorImages.get(key)
       if (!image) {
         image = new Image()
-        image.src = asset(`rooms/halloween/${sprite}.png`)
-        decorImages.set(sprite, image)
+        image.src = asset(`rooms/${key}.png`)
+        decorImages.set(key, image)
       }
       return image
     }
     const decorDrawables = (time: number) =>
-      latest.current.halloween
-        ? HALLOWEEN_DECOR[latest.current.place].map((decor) => ({
+      [
+        ...(latest.current.halloween ? HALLOWEEN_DECOR[latest.current.place] : []),
+        ...(latest.current.celebration ? CELEBRATION_DECOR[latest.current.place] : []),
+      ].map((decor) => ({
             depth: decor.depth ?? (decor.kind === 'floor' ? decor.y : decor.kind === 'float' ? 999 : -1),
             draw: () => {
-              const image = decorImage(decor.sprite)
+              const image = decorImage(decor.sprite, decor.folder)
               if (!ready(image)) return
               if (decor.kind === 'floor') {
                 context.drawImage(image, decor.x - image.naturalWidth / 2, decor.y - image.naturalHeight)
@@ -656,7 +679,87 @@ export function Room({
               }
             },
           }))
-        : []
+    let lastConfettiTrigger = latest.current.confettiTrigger ?? 0
+    let manualBurst = -1e9
+    const pseudo = (first: number, second: number) => {
+      const value = Math.sin(first * 12.9898 + second * 78.233) * 43758.5453
+      return value - Math.floor(value)
+    }
+    const drawBurst = (seconds: number, seed: number) => {
+      if (seconds < 0 || seconds > 2.8) return
+      for (const side of [1, -1]) {
+        for (let piece = 0; piece < 60; piece += 1) {
+          const speedX = 50 + pseudo(piece, seed + side) * 190
+          const speedY = 200 + pseudo(piece + 99, seed + side) * 240
+          const x = cameraX + (side > 0 ? 10 : viewWidth - 10) + side * speedX * seconds
+          const y = HEIGHT - 10 - speedY * seconds + 0.5 * 300 * seconds * seconds
+          if (y > HEIGHT) continue
+          context.fillStyle = CONFETTI_COLORS[(piece + seed) % CONFETTI_COLORS.length]
+          context.fillRect(Math.round(x), Math.round(y), [4, 2, 3, 1][(Math.floor(seconds * 8) + piece) % 4], 3)
+        }
+      }
+    }
+    const drawConfetti = (time: number) => {
+      for (let piece = 0; piece < 110; piece += 1) {
+        const x = Math.round(cameraX + ((piece * 137) % viewWidth) + Math.sin(time / 600 + piece) * 8)
+        const y = Math.round(((time * (0.03 + (piece % 4) * 0.01) + piece * 53) % (HEIGHT + 20)) - 10)
+        context.fillStyle = CONFETTI_COLORS[piece % CONFETTI_COLORS.length]
+        context.fillRect(x, y, [4, 2, 1, 2][Math.floor(time / 120 + piece) % 4], piece % 2 === 0 ? 4 : 3)
+      }
+      drawBurst((time % 6500) / 1000, Math.floor(time / 6500))
+      const trigger = latest.current.confettiTrigger ?? 0
+      if (trigger !== lastConfettiTrigger) {
+        lastConfettiTrigger = trigger
+        manualBurst = time
+      }
+      drawBurst((time - manualBurst) / 1000, 777)
+    }
+    const drawPartyAmbience = (time: number) => {
+      context.save()
+      context.globalCompositeOperation = 'multiply'
+      context.fillStyle = 'rgb(255, 238, 220)'
+      context.fillRect(Math.round(cameraX), 0, viewWidth, HEIGHT)
+      context.globalCompositeOperation = 'source-over'
+      const step = 16
+      const firstBulb = Math.floor(cameraX / step)
+      const bulbs: { x: number; y: number; color: string; lit: boolean }[] = []
+      for (let index = firstBulb; index <= firstBulb + viewWidth / step + 1; index += 1) {
+        const x = index * step
+        const along = (((x % 128) + 128) % 128) / 128
+        const y = 6 + Math.round(11 * (1 - (2 * along - 1) ** 2))
+        const lit = (index + Math.floor(time / 250)) % 3 !== 0
+        bulbs.push({ x, y, color: BULB_COLORS[((index % BULB_COLORS.length) + BULB_COLORS.length) % BULB_COLORS.length], lit })
+        context.fillStyle = '#3a2a2a'
+        context.fillRect(x, y - 2, step, 1)
+        context.fillRect(x + 1, y - 1, 2, 2)
+        context.fillStyle = lit ? BULB_COLORS[((index % BULB_COLORS.length) + BULB_COLORS.length) % BULB_COLORS.length] : '#6a5a5a'
+        context.fillRect(x, y + 1, 4, 5)
+      }
+      context.globalCompositeOperation = 'lighter'
+      for (const bulb of bulbs) {
+        if (!bulb.lit) continue
+        const value = parseInt(bulb.color.slice(1), 16)
+        const gradient = context.createRadialGradient(bulb.x + 2, bulb.y + 3, 0, bulb.x + 2, bulb.y + 3, 12)
+        gradient.addColorStop(0, `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, 0.4)`)
+        gradient.addColorStop(1, 'rgba(0, 0, 0, 0)')
+        context.fillStyle = gradient
+        context.fillRect(bulb.x - 10, bulb.y - 9, 24, 24)
+      }
+      context.globalCompositeOperation = 'source-over'
+      ;(SPARKLES[latest.current.place] ?? []).forEach(([x, y], index) => {
+        const strength = Math.sin(time / 300 + index * 1.7)
+        if (strength <= 0) return
+        context.globalAlpha = strength
+        context.fillStyle = index % 2 === 0 ? '#ffffff' : '#ffd84a'
+        context.fillRect(x - 3, y, 7, 1)
+        context.fillRect(x, y - 3, 1, 7)
+        context.fillStyle = '#ffffff'
+        context.fillRect(x - 1, y - 1, 3, 3)
+      })
+      context.globalAlpha = 1
+      context.globalAlpha = 1
+      context.restore()
+    }
     const drawFog = (time: number) => {
       const span = roomWidth() + 420
       for (let bank = 0; bank < 11; bank += 1) {
@@ -935,6 +1038,10 @@ export function Room({
       ].sort((first, second) => first.depth - second.depth)
       drawables.forEach((drawable) => drawable.draw())
       if (latest.current.halloween) drawHalloweenAmbience(time)
+      if (latest.current.celebration) {
+        drawPartyAmbience(time)
+        drawConfetti(time)
+      }
       context.restore()
 
       if (latest.current.sleeping) {

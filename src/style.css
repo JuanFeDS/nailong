@@ -1145,3 +1145,204 @@ button {
 .minigame__result .btn:first-of-type {
   margin-top: 4px;
 }
+
+.sorpresa {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  overflow: hidden;
+  text-align: center;
+  background: #2a1240;
+  cursor: pointer;
+  animation: sorpresa-in 0.35s ease-out;
+}
+
+.sorpresa > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sorpresa__rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(#3a1a58 0deg 12deg, #2a1240 12deg 24deg);
+  animation: sorpresa-spin 40s linear infinite;
+}
+
+.sorpresa__piece {
+  position: absolute;
+  top: -12px;
+  z-index: 0;
+  width: 6px;
+  height: 10px;
+  animation: sorpresa-fall linear infinite;
+}
+
+.sorpresa__piece--wide {
+  width: 10px;
+  height: 6px;
+}
+
+.sorpresa__balloon {
+  position: absolute;
+  bottom: -120px;
+  z-index: 0;
+  width: 54px;
+  image-rendering: pixelated;
+  animation: sorpresa-rise ease-in infinite;
+}
+
+.sorpresa__title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  font: 700 clamp(2.2rem, 11vw, 4rem) / 1.1 var(--font-display);
+  color: #ff6f91;
+  text-shadow: 3px 3px 0 #ffd84a, 6px 6px 0 #7a2040;
+}
+
+.sorpresa__letter {
+  display: inline-block;
+  animation: sorpresa-bounce 1.2s ease-in-out infinite;
+}
+
+.sorpresa__text {
+  margin: 0;
+  font: 700 clamp(1.4rem, 7vw, 2rem) var(--font-display);
+  color: #ffd84a;
+  animation: sorpresa-glow 1.4s steps(2) infinite;
+}
+
+.sorpresa__nailong {
+  width: 192px;
+  height: 192px;
+  background-size: 1536px 192px;
+  image-rendering: pixelated;
+  animation: sorpresa-dance 0.9s steps(8) infinite, sorpresa-hop 0.9s ease-in-out infinite;
+}
+
+.sorpresa__hint {
+  margin-top: 8px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: #7bd957;
+  color: #1c3a10;
+  font: 700 1rem var(--font-body);
+  animation: sorpresa-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes sorpresa-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes sorpresa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sorpresa-fall {
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}
+
+@keyframes sorpresa-rise {
+  to {
+    transform: translateY(-120vh);
+  }
+}
+
+@keyframes sorpresa-bounce {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes sorpresa-glow {
+  50% {
+    color: #ffffff;
+  }
+}
+
+@keyframes sorpresa-dance {
+  to {
+    background-position: -1536px 0;
+  }
+}
+
+@keyframes sorpresa-hop {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes sorpresa-pulse {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+.regalo {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(30, 12, 48, 0.82);
+}
+
+.regalo__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 340px);
+  padding: 24px 20px;
+  border-radius: var(--radius);
+  background: #2a1240;
+  border: 3px solid #ff6f91;
+  text-align: center;
+}
+
+.regalo__img {
+  width: 120px;
+  image-rendering: pixelated;
+  animation: sorpresa-hop 0.9s ease-in-out infinite;
+}
+
+.regalo__title {
+  margin: 0;
+  font: 700 1.9rem var(--font-display);
+  color: #ff6f91;
+  text-shadow: 2px 2px 0 #ffd84a;
+}
+
+.regalo__text {
+  margin: 0;
+  font: 700 1.25rem var(--font-display);
+  color: #ffd84a;
+}
+
+.regalo__hint {
+  margin: 0;
+  font: 500 0.9rem var(--font-body);
+  color: #5fd3c8;
+}

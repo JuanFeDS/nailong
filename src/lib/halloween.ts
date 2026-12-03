@@ -4,13 +4,14 @@ export type DecorKind = 'floor' | 'top' | 'topRight' | 'float'
 
 export interface Decor {
   sprite: string
+  folder?: string
   kind: DecorKind
   x: number
   y: number
   depth?: number
   bob?: number
   thread?: boolean
-  action?: 'minigames'
+  action?: 'minigames' | 'gift'
   alpha?: number
   glow?: { radius: number; color?: string; flicker?: boolean }
 }

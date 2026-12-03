@@ -6,23 +6,26 @@ export const COSTUMES = [
   { id: 'vampiro', label: 'Vampiro' },
   { id: 'spiderman', label: 'Hombre Araña' },
   { id: 'pollito', label: 'Pollito' },
+  { id: 'elegante', label: 'Elegante' },
 ] as const
 
 const STORAGE_KEY = 'nailong-costume'
 
-export function loadCostume(): string | null {
+export function loadCostume(celebration = false): string | null {
+  const fallback = celebration ? 'elegante' : null
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return COSTUMES.some((costume) => costume.id === saved) ? saved : null
+    if (saved === 'none') return null
+    return COSTUMES.some((costume) => costume.id === saved) ? saved : fallback
   } catch {
-    return null
+    return fallback
   }
 }
 
 export function saveCostume(id: string | null) {
   try {
     if (id) localStorage.setItem(STORAGE_KEY, id)
-    else localStorage.removeItem(STORAGE_KEY)
+    else localStorage.setItem(STORAGE_KEY, 'none')
   } catch {
     // Sin almacenamiento el disfraz solo dura la sesión.
   }

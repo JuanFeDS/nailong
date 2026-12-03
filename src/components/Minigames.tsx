@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { asset } from '../lib/asset'
 import { isUnlocked, type Level, LEVELS, loadProgress, MINIGAMES, type MinigameId, starGoal } from '../lib/minigames'
+import { isCelebrationSeason } from '../lib/celebracion'
 import { supabase } from '../lib/supabase'
 import { makeCatchTreats } from './catchTreats'
 import { makeGhostHunt } from './ghostHunt'
+import { makeParejas } from './parejas'
 import { makePumpkinMemory } from './pumpkinMemory'
 import { MinigameCanvas } from './MinigameCanvas'
 
@@ -21,14 +23,24 @@ interface Playing {
 export function Minigames({ costume, onReward, onExit }: Props) {
   const [playing, setPlaying] = useState<Playing | null>(null)
 
-  const ghostSpec = useMemo(() => playing?.id === 'ghosts' && makeGhostHunt(playing.level), [playing])
+  const ghostSpec = useMemo(
+    () => (playing?.id === 'ghosts' || playing?.id === 'nervios') && makeGhostHunt(playing.level, playing.id === 'nervios' ? 'tesis' : 'halloween'),
+    [playing],
+  )
   const memorySpec = useMemo(() => playing?.id === 'memory' && makePumpkinMemory(playing.level), [playing])
-  const catchSpec = useMemo(() => playing?.id === 'catch' && makeCatchTreats(costume, playing.level), [playing, costume])
+  const pairsSpec = useMemo(() => playing?.id === 'huesos' && makeParejas(playing.level), [playing])
+  const catchSpec = useMemo(
+    () => (playing?.id === 'catch' || playing?.id === 'diplomas') && makeCatchTreats(costume, playing.level, playing.id === 'diplomas' ? 'tesis' : 'halloween'),
+    [playing, costume],
+  )
 
   const reward = useCallback(
     async (score: number) => {
       if (!playing) return null
-      const { data, error } = await supabase.rpc('finish_minigame', { game: playing.id, level: playing.level, score })
+      const special = MINIGAMES.some((game) => game.id === playing.id && 'special' in game)
+      const { data, error } = special
+        ? await supabase.rpc('claim_special', { bonus: playing.id, score })
+        : await supabase.rpc('finish_minigame', { game: playing.id, level: playing.level, score })
       if (error) return null
       onReward()
       return data as number
@@ -48,13 +60,14 @@ export function Minigames({ costume, onReward, onExit }: Props) {
     }
     if (ghostSpec) return <MinigameCanvas key={key} {...shared} spec={ghostSpec} />
     if (memorySpec) return <MinigameCanvas key={key} {...shared} spec={memorySpec} />
+    if (pairsSpec) return <MinigameCanvas key={key} {...shared} spec={pairsSpec} />
     if (catchSpec) return <MinigameCanvas key={key} {...shared} spec={catchSpec} />
   }
 
   return (
     <section className="minigames">
       <h2 className="minigames__title">Minijuegos</h2>
-      {MINIGAMES.map((game) => {
+      {MINIGAMES.filter((game) => ('special' in game) === isCelebrationSeason()).map((game) => {
         const progress = loadProgress(game.id)
         return (
           <article key={game.id} className="minigames__card">

@@ -4,6 +4,7 @@ import type { useGarden } from '../hooks/useGarden'
 import { asset } from '../lib/asset'
 import { COSTUMES } from '../lib/costumes'
 import { isHalloweenSeason } from '../lib/halloween'
+import { isCelebrationSeason } from '../lib/celebracion'
 import { FLOORS, type HouseStyle, type RoomName, WALLS } from '../lib/house'
 import { MissionsView } from './MissionsView'
 import { NotificationToggle } from './NotificationToggle'
@@ -26,6 +27,8 @@ interface Props {
   onCostume: (id: string | null) => void
   halloween: boolean
   onHalloween: (on: boolean) => void
+  celebration: boolean
+  onCelebration: (on: boolean) => void
   notice: string | null
   onNotice: (text: string) => void
   onTinker: () => void
@@ -43,7 +46,7 @@ const TITLES = {
   pantry: 'Despensa',
 }
 
-export function MenuSheet({ userId, canTinker, economy, garden, careOk, onBuy, onBuyRoom, style, onStyle, costume, onCostume, halloween, onHalloween, notice, onNotice, onTinker, onSignOut, onClose, initialView = 'main' }: Props) {
+export function MenuSheet({ userId, canTinker, economy, garden, careOk, onBuy, onBuyRoom, style, onStyle, costume, onCostume, halloween, onHalloween, celebration, onCelebration, notice, onNotice, onTinker, onSignOut, onClose, initialView = 'main' }: Props) {
   const lockedPlot = garden.plots.find((plot) => !plot.unlocked)
   const nextPlot = lockedPlot ? { slot: lockedPlot.slot, price: lockedPlot.unlock_price } : null
   const [view, setView] = useState<'main' | 'style' | 'costume' | 'missions' | 'shop' | 'pantry'>(initialView)
@@ -201,6 +204,12 @@ export function MenuSheet({ userId, canTinker, economy, garden, careOk, onBuy, o
                 <button className="menu__row" onClick={() => onHalloween(!halloween)} aria-pressed={halloween}>
                   <PixelIcon name="house" size={20} />
                   <span>Halloween: {halloween ? 'con adornos' : 'sin adornos'}</span>
+                </button>
+              )}
+              {isCelebrationSeason() && (
+                <button className="menu__row" onClick={() => onCelebration(!celebration)} aria-pressed={celebration}>
+                  <PixelIcon name="house" size={20} />
+                  <span>Felicitaciones: {celebration ? 'con adornos' : 'sin adornos'}</span>
                 </button>
               )}
             </section>

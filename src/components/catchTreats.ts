@@ -2,6 +2,7 @@ import type { Level } from '../lib/minigames'
 import { playSfx } from '../lib/sound'
 import { BAD, burst, comboMultiplier, createFx, type Fx, GOOD, popup, shake, vibrate } from './gameFx'
 import type { GameSpec } from './MinigameCanvas'
+import { drawAuditorium } from './auditorioScene'
 import { drawNight } from './nightScene'
 
 const WIDTH = 360
@@ -23,6 +24,12 @@ const PUMPKIN = 'rooms/halloween/pumpkin_s.png'
 const GHOST = 'rooms/halloween/ghost.png'
 const WALK = 'sprites/nailong/walk_side.png'
 const IDLE = 'sprites/nailong/idle_happy.png'
+type Theme = 'halloween' | 'tesis'
+
+const THEMES = {
+  halloween: { bonus: PUMPKIN, bad: GHOST, bonusScale: 1.5, badScale: 1.1, paper: false, background: drawNight },
+  tesis: { bonus: 'rooms/tesis/bombilla.png', bad: 'rooms/tesis/tachon.png', bonusScale: 2.2, badScale: 1.6, paper: true, background: drawAuditorium },
+}
 const CANDY_COLORS = ['#e8341c', '#f5a623', '#7dd33a', '#2f9be8', '#ff6bb0']
 const PUMPKIN_COLORS = ['#ff9a2a', '#ffd84d', '#7dd33a']
 
@@ -59,6 +66,20 @@ interface State {
 
 const ready = (image: HTMLImageElement | undefined): image is HTMLImageElement => !!image && image.complete && image.naturalWidth > 0
 
+const drawDiploma = (context: CanvasRenderingContext2D, item: Item) => {
+  context.save()
+  context.translate(item.x, item.y)
+  context.rotate(Math.sin(item.spin) * 0.35)
+  context.scale(1.7, 1.7)
+  context.fillStyle = '#fffdf2'
+  context.fillRect(-9, -4, 18, 8)
+  context.fillStyle = '#d8d0b8'
+  context.fillRect(-9, 2, 18, 2)
+  context.fillStyle = item.color
+  context.fillRect(-2, -4, 4, 8)
+  context.restore()
+}
+
 const drawCandy = (context: CanvasRenderingContext2D, item: Item) => {
   context.save()
   context.translate(item.x, item.y)
@@ -74,14 +95,15 @@ const drawCandy = (context: CanvasRenderingContext2D, item: Item) => {
   context.restore()
 }
 
-export const makeCatchTreats = (costume: string | null, level: Level): GameSpec<State> => {
+export const makeCatchTreats = (costume: string | null, level: Level, theme: Theme = 'halloween'): GameSpec<State> => {
   const settings = SETTINGS[level]
+  const look = THEMES[theme]
   const walkAssets = costume ? [`sprites/nailong/${costume}/walk_side.png`, `sprites/nailong/${costume}/idle_happy.png`] : []
   return {
     width: WIDTH,
     height: HEIGHT,
     seconds: 30,
-    assets: [WALK, IDLE, PUMPKIN, GHOST, ...walkAssets],
+    assets: [WALK, IDLE, look.bonus, look.bad, ...walkAssets],
     create: () => ({
       x: WIDTH / 2,
       facing: 1,
@@ -166,7 +188,7 @@ export const makeCatchTreats = (costume: string | null, level: Level): GameSpec<
     },
 
     draw(context, state, images, time) {
-      drawNight(context, WIDTH, HEIGHT, FEET_Y - 4, time)
+      look.background(context, WIDTH, HEIGHT, FEET_Y - 4, time)
 
       context.fillStyle = '#0d1f14'
       for (const item of state.items) {
@@ -178,12 +200,13 @@ export const makeCatchTreats = (costume: string | null, level: Level): GameSpec<
 
       for (const item of state.items) {
         if (item.kind === 'candy') {
-          drawCandy(context, item)
+          if (look.paper) drawDiploma(context, item)
+          else drawCandy(context, item)
           continue
         }
-        const image = images[item.kind === 'pumpkin' ? PUMPKIN : GHOST]
+        const image = images[item.kind === 'pumpkin' ? look.bonus : look.bad]
         if (!ready(image)) continue
-        const scale = item.kind === 'pumpkin' ? 1.5 : 1.1
+        const scale = item.kind === 'pumpkin' ? look.bonusScale : look.badScale
         const width = image.naturalWidth * scale
         const height = image.naturalHeight * scale
         context.drawImage(image, item.x - width / 2, item.y - height / 2, width, height)
