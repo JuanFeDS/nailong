@@ -701,7 +701,31 @@ def construir_vampiro(m) -> list[tuple[str, list[bpy.types.Object]]]:
     return [("cuerpo", [camisa, chaleco, *botones, *mono, espalda, cuello]), *costados.items()]
 
 
-def mangas_ajustadas(nombre, material, radios_brazo, radios_antebrazo, guante=0.0, lineas=None):
+def construir_elegante(m) -> list[tuple[str, list[bpy.types.Object]]]:
+    """Traje de gala: saco negro abierto en V sobre camisa blanca, moño rojo y pantalón negro."""
+    camisa = funda("elegante_camisa", list(np.linspace(0.5, 0.98, 12)), lambda z: holgado(PERFIL, z, 0.02), m["sabana"])
+    saco = funda("elegante_saco", list(np.linspace(0.3, 0.98, 20)), lambda z: holgado(PERFIL, z, 0.034), m["negro"])
+    recortar(saco, lambda c: c.y < -0.1 and abs(c.x) < (c.z - 0.5) * 0.55 and c.z > 0.5)
+    botones = []
+    for i, z in enumerate((0.46, 0.38)):
+        punto, normal = superficie(saco, (0, -2, z), (0, 1, 0))
+        botones.append(orientado(f"elegante_boton_{i}", punto, (0.03, 0.03, 0.015), normal, m["dorado"]))
+    punto, normal = superficie(camisa, (0, -2, 0.88), (0, 1, 0))
+    mono = [
+        cono(f"elegante_mono_{lado}", punto + normal * 0.03, punto + normal * 0.03 + Vector((0.17 * lado, 0, 0.02)), 0.004, 0.09, m["rojo"], 0.6)
+        for lado in (-1, 1)
+    ] + [elipsoide("elegante_nudo", punto + normal * 0.06, (0.05, 0.03, 0.05), m["rojo"])]
+    mangas = mangas_ajustadas("elegante", m["negro"], (0.2, 0.19, 0.31), (0.17, 0.17, 0.09), tramo_antebrazo=0.25)
+    piernas = {}
+    for lado, sufijo in ((-1, "R"), (1, "L")):
+        piernas[f"pierna.{sufijo}"] = [
+            elipsoide(f"elegante_pierna_{sufijo}_{i}", (centro[0] * lado, centro[1], centro[2]), tuple(r * 1.13 for r in radios), m["negro"])
+            for i, (centro, radios, _) in enumerate(PIERNA)
+        ]
+    return [("cuerpo", [camisa, saco, *botones, *mono]), *mangas.items(), *piernas.items()]
+
+
+def mangas_ajustadas(nombre, material, radios_brazo, radios_antebrazo, guante=0.0, lineas=None, tramo_antebrazo=0.4):
     """Una manga sobre cada brazo y antebrazo, por hueso; con guante, también tapa la mano y sus garras."""
     mangas = {}
     for lado, sufijo in ((-1, "R"), (1, "L")):
@@ -709,7 +733,7 @@ def mangas_ajustadas(nombre, material, radios_brazo, radios_antebrazo, guante=0.
         codo = Vector((CODO.x * lado, CODO.y, CODO.z))
         mano = Vector((MANO.x * lado, MANO.y, MANO.z))
         mangas[f"brazo.{sufijo}"] = [orientado(f"{nombre}_manga_{sufijo}", (hombro + codo) / 2 + Vector((0, 0, -0.03)), radios_brazo, codo - hombro, material)]
-        mangas[f"antebrazo.{sufijo}"] = [orientado(f"{nombre}_puno_{sufijo}", codo + (mano - codo) * 0.4 + Vector((0, 0, -0.03)), radios_antebrazo, mano - codo, material)]
+        mangas[f"antebrazo.{sufijo}"] = [orientado(f"{nombre}_puno_{sufijo}", codo + (mano - codo) * tramo_antebrazo + Vector((0, 0, -0.03)), radios_antebrazo, mano - codo, material)]
         if lineas:
             # Aros de telaraña: discos negros apenas más anchos que la manga a esa altura.
             for hueso, centro, eje, radios, cortes in (
@@ -930,6 +954,7 @@ def construir_disfraces(m) -> dict[str, list[tuple[str, list[bpy.types.Object]]]
         "vampiro": construir_vampiro(m),
         "spiderman": construir_spiderman(m),
         "pollito": construir_pollito(m),
+        "elegante": construir_elegante(m),
     }
 
 
